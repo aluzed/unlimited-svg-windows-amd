@@ -1,3 +1,44 @@
+> [!IMPORTANT]
+> **Unofficial port for AMD GPUs on Windows.** This is a community fork of
+> [baidu/Unlimited-SVG](https://github.com/baidu/Unlimited-SVG). It is not affiliated with or endorsed by Baidu.
+> The original project targets Linux + NVIDIA CUDA; this fork runs it **natively on Windows (no WSL) with an
+> AMD Radeon GPU through PyTorch ROCm**, and adds a local drag-and-drop web UI that draws the SVG live while it is generated.
+> Tested on Windows 11 with a Radeon RX 7900 XTX (24 GB). The original README follows below the Windows section.
+
+## Windows + AMD (ROCm) quick start
+
+Requirements: Windows 10/11, a ROCm-supported Radeon GPU (RDNA3 such as RX 7900 series; BF16 needed; the BF16 weights alone take ~6.3 GB of VRAM),
+an up-to-date AMD Adrenalin driver, [uv](https://docs.astral.sh/uv/), ~7 GB of disk for the weights.
+
+```powershell
+git clone https://github.com/aluzed/unlimited-svg-windows-amd
+cd unlimited-svg-windows-amd
+uv venv .venv-svg-win --python 3.12
+$B = "https://repo.radeon.com/rocm/windows/rocm-rel-7.2.1"
+uv pip install --python .venv-svg-win\Scripts\python.exe `
+  "$B/rocm_sdk_core-7.2.1-py3-none-win_amd64.whl" "$B/rocm_sdk_libraries_custom-7.2.1-py3-none-win_amd64.whl" `
+  "$B/torch-2.9.1%2Brocm7.2.1-cp312-cp312-win_amd64.whl" "$B/torchvision-0.24.1%2Brocm7.2.1-cp312-cp312-win_amd64.whl" `
+  "$B/rocm-7.2.1.tar.gz"
+uv pip install --python .venv-svg-win\Scripts\python.exe transformers==4.46.3 tokenizers==0.20.3 safetensors pillow `
+  einops==0.8.2 addict==2.4.0 easydict==1.14 accelerate requests huggingface_hub==0.36.0
+# Download the weights into ./models (avoids the Hugging Face cache symlinks that fail on Windows without admin rights)
+.venv-svg-win\Scripts\python.exe -c "from huggingface_hub import snapshot_download; snapshot_download('baidu/Unlimited-SVG', local_dir='models/Unlimited-SVG')"
+```
+
+Usage:
+
+- **Web UI**: double-click `start-web.bat`, then drop an image on http://127.0.0.1:7860. The original image is shown on the left,
+  the SVG is rendered live on the right as tokens stream in (code view, stop and download buttons). Results are also saved to `outputs/`.
+- **Command line**: `.\svg.ps1 path\to\image.png` writes `image.svg` next to the image.
+
+What differs from upstream (`infer_win.py`, `server.py`):
+
+1. Weights are loaded from `models/Unlimited-SVG` instead of the Hugging Face cache (symlink privilege error on Windows).
+2. The Windows ROCm build of PyTorch ships without `torch.distributed`, so the FSDP check in `transformers.generate()` is bypassed.
+3. Only the Transformers path is supported; the vLLM path below is CUDA-only.
+
+---
+
 <div align="center">
 
 <img src="assets/logo.png" width="40%" alt="Baidu Inc." />

@@ -35,3 +35,8 @@ log/
 Thumbs.db
 .vscode/
 .idea/
+
+# Windows/AMD fork
+.venv-*/
+models/
+test/
